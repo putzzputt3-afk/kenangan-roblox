@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kenangan Roblox</title>
+  <style>
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #0d0d0d, #000);
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      overflow-x: hidden;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2.2em;
+      margin-top: 30px;
+      background: linear-gradient(90deg, #00eaff, #b400ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: fadeIn 1.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    #upload {
+      display: block;
+      margin: 15px auto;
+      background: linear-gradient(90deg, #00eaff, #b400ff);
+      border: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 1em;
+    }
+
+    #gallery {
+      display: flex;
+      overflow-x: auto;
+      scroll-behavior: smooth;
+      padding: 15px;
+      gap: 15px;
+    }
+
+    #gallery img {
+      border-radius: 15px;
+      height: 180px;
+      flex-shrink: 0;
+      box-shadow: 0 0 20px #00eaff, 0 0 40px #b400ff;
+      transition: transform 0.3s;
+    }
+
+    #gallery img:active {
+      transform: scale(1.05);
+    }
+
+    #deleteAll {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      background: linear-gradient(90deg, #ff0040, #ff00b7);
+      border: none;
+      color: white;
+      padding: 8px 10px;
+      font-size: 0.8em;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 0 10px #ff0077;
+    }
+
+    #deleteAll:hover {
+      background: linear-gradient(90deg, #ff006a, #ff00d9);
+    }
+
+    audio {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>Kenangan Roblox</h1>
+  <input type="file" id="upload" accept="image/*" multiple>
+  <button id="deleteAll">🗑️</button>
+  <div id="gallery"></div>
+  <audio autoplay loop>
+    <source src="https://cdn.pixabay.com/audio/2021/09/14/audio_46b4c73c9d.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    const upload = document.getElementById('upload');
+    const gallery = document.getElementById('gallery');
+    const deleteAll = document.getElementById('deleteAll');
+
+    // Open IndexedDB
+    let db;
+    const request = indexedDB.open('KenanganRobloxDB', 1);
+
+    request.onupgradeneeded = function(e) {
+      db = e.target.result;
+      db.createObjectStore('photos', { keyPath: 'id', autoIncrement: true });
+    };
+
+    request.onsuccess = function(e) {
+      db = e.target.result;
+      loadPhotos();
+    };
+
+    // Load stored photos
+    function loadPhotos() {
+      const tx = db.transaction('photos', 'readonly');
+      const store = tx.objectStore('photos');
+      const req = store.openCursor();
+      req.onsuccess = e => {
+        const cursor = e.target.result;
+        if (cursor) {
+          displayPhoto(cursor.value.url);
+          cursor.continue();
+        }
+      };
+    }
+
+    // Display image
+    function displayPhoto(url) {
+      const img = document.createElement('img');
+      img.src = url;
+      gallery.appendChild(img);
+    }
+
+    // Upload new photos
+    upload.addEventListener('change', e => {
+      const files = e.target.files;
+      for (let file of files) {
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+          const url = ev.target.result;
+          displayPhoto(url);
+          savePhoto(url);
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    // Save photo to IndexedDB
+    function savePhoto(url) {
+      const tx = db.transaction('photos', 'readwrite');
+      const store = tx.objectStore('photos');
+      store.add({ url });
+    }
+
+    // Delete all photos
+    deleteAll.addEventListener('click', () => {
+      if (confirm("Apakah kamu yakin ingin menghapus semua foto kenangan Roblox?")) {
+        const tx = db.transaction('photos', 'readwrite');
+        const store = tx.objectStore('photos');
+        store.clear();
+        gallery.innerHTML = '';
+      }
+    });
+  </script>
+</body>
+</html>
